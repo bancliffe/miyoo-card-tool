@@ -29,7 +29,7 @@ from pathlib import Path, PurePosixPath
 from typing import Callable, Iterable, Iterator
 
 TOOL_NAME = "Miyoo Card Tool"
-TOOL_VERSION = "1.0.0"
+TOOL_VERSION = "1.0.1"
 FORMAT_VERSION = 1
 
 IMAGE_MANIFEST = "miyoo-card-image.json"
@@ -652,11 +652,20 @@ def wipe_card(card: Path, keep_roots: Iterable[str] = (), *, log: LogFn = _noop_
             log(f"Keeping {child.name}")
             continue
         log(f"Erasing {child.name}")
-        if child.is_dir() and not child.is_symlink():
-            shutil.rmtree(child, onerror=onerror)
-        else:
-            _make_writable(child)
-            child.unlink()
+        try:
+            if child.is_dir() and not child.is_symlink():
+                shutil.rmtree(child, onerror=onerror)
+            else:
+                _make_writable(child)
+                child.unlink()
+        except OSError as e:
+            # Leftovers such as FSCK0005.REC can be too corrupt to delete. They are
+            # harmless, so don't abandon a half-erased card over one.
+            if is_junk(child.name) and card.exists():
+                log(f"WARNING: skipped {child.name}, it can't be deleted ({e.strerror or e}). "
+                    "The card has filesystem errors: repair it with chkdsk (Windows) or fsck.")
+                continue
+            raise _io_error(e, "erasing", Path(e.filename or child)) from e
 
 
 def install_image(card: Path, image: Path, *, backup_to: Path | None, clean: bool,

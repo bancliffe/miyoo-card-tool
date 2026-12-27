@@ -23,8 +23,8 @@ jobs:
             artifact: MiyooCardTool-linux-x86_64
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Install Tk (Linux)
@@ -35,7 +35,7 @@ jobs:
       - name: Smoke test
         run: dist/${{ matrix.artifact }} --help
         shell: bash
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.artifact }}
           path: |
@@ -43,7 +43,7 @@ jobs:
             dist/miyoo-card-tool-linux.tar.gz
       - name: Attach to release
         if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: |
             dist/${{ matrix.artifact }}
